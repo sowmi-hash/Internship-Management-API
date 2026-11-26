@@ -1,20 +1,20 @@
-
 const Database = require("better-sqlite3");
 
 const db = new Database("internships.db");
 
-// Enable foreign key checking
 db.pragma("foreign_keys = ON");
 
-// Create tables
 db.exec(`
     CREATE TABLE IF NOT EXISTS internships (
         id TEXT PRIMARY KEY,
         title TEXT NOT NULL,
         domain TEXT NOT NULL,
         mode TEXT NOT NULL,
-        duration_weeks INTEGER NOT NULL,
-        applications_open INTEGER NOT NULL DEFAULT 1
+        duration_weeks INTEGER NOT NULL DEFAULT 4,
+        applications_open INTEGER NOT NULL DEFAULT 1,
+        location TEXT NOT NULL DEFAULT 'India',
+        skills TEXT NOT NULL DEFAULT '[]',
+        openings INTEGER NOT NULL DEFAULT 1
     );
 
     CREATE TABLE IF NOT EXISTS applications (
@@ -28,21 +28,37 @@ db.exec(`
     );
 `);
 
-// Insert sample internship records
+// Add new columns to an existing database if they are missing
+const columns = db.prepare("PRAGMA table_info(internships)").all();
+const columnNames = columns.map(column => column.name);
+
+if (!columnNames.includes("location")) {
+    db.exec("ALTER TABLE internships ADD COLUMN location TEXT NOT NULL DEFAULT 'India'");
+}
+
+if (!columnNames.includes("skills")) {
+    db.exec("ALTER TABLE internships ADD COLUMN skills TEXT NOT NULL DEFAULT '[]'");
+}
+
+if (!columnNames.includes("openings")) {
+    db.exec("ALTER TABLE internships ADD COLUMN openings INTEGER NOT NULL DEFAULT 1");
+}
+
 const insert = db.prepare(`
     INSERT OR IGNORE INTO internships
-    (id, title, domain, mode, duration_weeks, applications_open)
-    VALUES (?, ?, ?, ?, ?, ?)
+    (id, title, domain, mode, location, skills, openings, duration_weeks, applications_open)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 `);
 
 const internships = [
-    ["INT-001", "Frontend Practice Internship", "Web Development", "Remote", 4, 1],
-    ["INT-002", "Data Dashboard Internship", "Data Analytics", "Remote", 6, 1],
-    ["INT-003", "Product Design Internship", "UI/UX", "Hybrid", 4, 1],
-    ["INT-004", "C++ Utility Internship", "C++ Programming", "Remote", 5, 0]
+    ["INT-101", "Frontend Intern", "Full Stack Development", "Remote", "India", JSON.stringify(["HTML", "CSS", "JavaScript"]), 3, 4, 1],
+    ["INT-102", "API Engineering Intern", "Full Stack Development", "Hybrid", "Pune", JSON.stringify(["Node.js", "SQL", "Testing"]), 2, 4, 1],
+    ["INT-103", "UI/UX Intern", "UI/UX", "Remote", "India", JSON.stringify(["Figma", "Research", "Accessibility"]), 1, 4, 1],
+    ["INT-104", "Data Analyst Intern", "Data Analytics", "On-site", "Bengaluru", JSON.stringify(["Excel", "SQL", "Data visualisation"]), 2, 4, 1],
+    ["INT-105", "Security Operations Intern", "Cyber Security", "Remote", "India", JSON.stringify(["Linux", "Logs", "Networking"]), 1, 4, 1]
 ];
 
-const insertMany = db.transaction((records) => {
+const insertMany = db.transaction(records => {
     for (const record of records) {
         insert.run(record);
     }

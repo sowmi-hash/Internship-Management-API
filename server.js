@@ -1,11 +1,25 @@
-
+const helmet = require("helmet");
+const rateLimit = require("express-rate-limit");
+const cors = require("cors");
 const express = require("express");
 const db = require("./database");
 
 const app = express();
 
 app.use(express.json());
+app.use(cors());
+app.use(helmet());
 
+const apiLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 100,
+    message: {
+        success: false,
+        message: "Too many requests. Please try again later."
+    }
+});
+
+app.use("/api", apiLimiter);
 // Home route
 app.get("/", (req, res) => {
     res.json({
@@ -248,6 +262,74 @@ app.delete("/api/internships/:id", (req, res) => {
 });
 
 const PORT = 3000;
+app.post("/api/applications", (req, res) => {
+    const { internship_id, applicant_name, applicant_email } = req.body;
+
+    if (
+        !internship_id ||
+        !applicant_name?.trim() ||
+        !applicant_email?.trim()
+    ) {
+        return res.status(400).json({
+            success: false,
+            message: "All fields are required"
+        });
+    }
+
+    const email = applicant_email.trim().toLowerCase();
+    const name = applicant_name.trim();
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return res.status(400).json({
+            success: false,
+            message: "Please enter a valid email address"
+        });
+    }
+
+    const internship = db.prepare(
+        "SELECT * FROM internships WHERE id = ?"
+    ).get(internship_id);
+
+    if (!internship) {
+        return res.status(404).json({
+            success: false,
+            message: "Internship not found"
+        });
+    }
+
+    if (internship.applications_open !== 1) {
+        return res.status(400).json({
+            success: false,
+            message: "Applications are closed for this internship"
+        });
+    }
+
+    try {
+        db.prepare(`
+            INSERT INTO applications
+            (internship_id, applicant_name, applicant_email)
+            VALUES (?, ?, ?)
+        `).run(internship_id, name, email);
+
+        res.status(201).json({
+            success: true,
+            message: "Application submitted successfully!"
+        });
+
+    } catch (error) {
+        if (error.code === "SQLITE_CONSTRAINT_UNIQUE") {
+            return res.status(409).json({
+                success: false,
+                message: "You have already applied for this internship"
+            });
+        }
+
+        res.status(500).json({
+            success: false,
+            message: "Unable to submit application"
+        });
+    }
+});
 
 app.listen(PORT, () => {
     console.log(`Server running at http://localhost:${PORT}`);

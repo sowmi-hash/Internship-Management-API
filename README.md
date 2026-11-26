@@ -77,3 +77,22 @@ API endpoints were tested using PowerShell and HTTP requests, including:
 - POST requests
 - PUT requests
 - DELETE requests
+## Task 4 – Secure Application Integration
+
+### Features
+- Frontend and backend API integration
+- Internship application form
+- Client-side and server-side validation
+- Duplicate application prevention
+- Closed internship validation
+- Loading, error and retry messages
+
+### Security
+- Helmet security headers
+- API rate limiting (100 requests per 15 minutes)
+- Parameterized SQLite queries
+- Input validation and error handling
+
+### Documentation
+- TEST_REPORT.md
+- SECURITY_CHECKLIST.md
