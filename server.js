@@ -7,6 +7,13 @@ const db = require("./database");
 const app = express();
 
 app.use(express.json());
+// Request logging middleware
+app.use((req, res, next) => {
+    console.log(
+        `${new Date().toISOString()} - ${req.method} ${req.url}`
+    );
+    next();
+});
 app.use(cors());
 app.use(helmet());
 
@@ -330,8 +337,29 @@ app.post("/api/applications", (req, res) => {
         });
     }
 });
+// Health check route
+app.get("/api/health", (req, res) => {
+    try {
+        db.prepare("SELECT 1").get();
+
+        res.status(200).json({
+            success: true,
+            status: "healthy",
+            message: "API and database are working correctly",
+            timestamp: new Date().toISOString()
+        });
+
+    } catch (error) {
+        console.error("Health check failed:", error.message);
+
+        res.status(503).json({
+            success: false,
+            status: "unhealthy",
+            message: "Database connection failed"
+        });
+    }
+});
 
 app.listen(PORT, () => {
     console.log(`Server running at http://localhost:${PORT}`);
 });
-

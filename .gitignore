@@ -1,4 +1,4 @@
 node_modules/
-internships.db
+*.db
 *.db-journal
-.envinternships-backup.db
+.env
